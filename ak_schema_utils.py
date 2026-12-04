@@ -130,7 +130,7 @@ def adc_ontology(field):
         return None
     else:
         if field.get('id') is not None:
-            return field['id']
+            return field['id'].replace(' ','')
         else:
             return None
 
