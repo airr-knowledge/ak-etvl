@@ -157,11 +157,13 @@ help:
 	@echo "make extract-adc        -- Extract data from VDJServer's ADC cache"
 	@echo "make extract-irad       -- Extract data from IRAD"
 	@echo "make extract-vdjbase    -- Extract data from VDJbase"
+	@echo "make extract-vdjbase-rearrangements    -- Extract data from VDJbase"
 	@echo "------------------------------------------------------------"
 	@echo ""
 	@echo "Ontology workflow"
 	@echo "  (run outside docker)"
 	@echo "------------------------------------------------------------"
+	@echo "make ontology-clean        -- Delete ontology export files"
 	@echo "make ontology-export       -- Generate ontology export files"
 	@echo "make ontology-export-utsw  -- Generate ontology export files (using UTSW proxy config)"
 	@echo "------------------------------------------------------------"
@@ -612,6 +614,10 @@ vdjserver-jobs-copy: check-docker
 
 
 # Ontology exports and loads
+
+.PHONY: ontology-clean
+ontology-clean: outside-docker
+	cd ak-ontology/src/ontology; sh run.sh make clean_exports
 
 .PHONY: ontology-export
 ontology-export: outside-docker
