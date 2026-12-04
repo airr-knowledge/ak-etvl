@@ -113,7 +113,7 @@ def create_object(output_path, path, load_type):
                 investigation.description = investigation.description.replace('\n','')
 
             # look for genotype inference
-            if hasattr(assay, 'sequencing_files') and assay.sequencing_files:
+            if hasattr(assay, 'sequence_files') and assay.sequence_files:
                 for iomap in container['input_output_map']:
                     if iomap.has_specified_input == assay.sequence_files:
                         dataset = container['datasets'].get(iomap.has_specified_output)
