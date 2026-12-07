@@ -359,7 +359,7 @@ iedb-transform: check-docker ak_schema.py iedb_transform.py $(IEDB_IMPORT_DATA)/
 
 iedb-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/iedb
-	cp -rf $(IEDB_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/iedb
+	rsync -av $(IEDB_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/iedb
 
 # IRAD transform
 irad-bcr: check-docker
@@ -379,7 +379,7 @@ irad-transform: ak_schema.py | $(IRAD_TRANSFORM_DATA)/irad_tsv/
 
 irad-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/irad
-	cp -rf $(IRAD_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/irad
+	rsync -av $(IRAD_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/irad
 
 
 # ADC repertoire transform
@@ -437,7 +437,7 @@ adc-transform: $(ADC_TRANSFORM_TARGETS)
 
 adc-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/adc
-	cp -rf $(ADC_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/adc
+	rsync -av $(ADC_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/adc
 
 
 # IEDB query object
@@ -533,7 +533,7 @@ vdjbase-transform: $(VDJBASE_TRANSFORM_TARGETS)
 
 vdjbase-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/vdjbase
-	cp -rf $(VDJBASE_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/vdjbase
+	rsync -av $(VDJBASE_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/vdjbase
 
 
 # VDJBASE query object
@@ -609,7 +609,7 @@ vdjserver-jobs-transform: $(VDJSERVER_JOBS_TRANSFORM_TARGETS)
 
 vdjserver-jobs-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/vdjserver-jobs
-	cp -rf $(VDJSERVER_JOBS_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/vdjserver-jobs
+	rsync -av $(VDJSERVER_JOBS_TRANSFORM_DATA)/* $(AK_DATA_LOAD)/vdjserver-jobs
 
 
 
@@ -630,7 +630,7 @@ ontology-export-utsw: outside-docker
 .PHONY: ontology-copy
 ontology-copy: check-docker
 	mkdir -p $(AK_DATA_LOAD)/ontology
-	cp -rf ak-ontology/src/ontology/exports/*.csv $(AK_DATA_LOAD)/ontology
+	rsync -av ak-ontology/src/ontology/exports/*.csv $(AK_DATA_LOAD)/ontology
 
 #
 # Database loads

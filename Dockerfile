@@ -5,7 +5,8 @@ FROM python:3.9.23
 RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --fix-missing \
     jq \
     nano \
-    less
+    less \
+    rsync
 
 # https://stackoverflow.com/questions/53835198/integrating-python-poetry-with-docker
 ENV YOUR_ENV=${YOUR_ENV} \
