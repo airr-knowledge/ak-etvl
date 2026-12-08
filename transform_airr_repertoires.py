@@ -83,6 +83,10 @@ def transform_airr_repertoires(repertoire_filename, container, repertoire_prefix
                 investigation_type = 'OBI:0003692'
             elif study_type == 'NCIT:C48202': # nested case-control
                 investigation_type = 'OBI:0003695'
+            elif study_type == 'NCIT:C15206': # clinical study
+                investigation_type = 'OBI:0003697'
+            elif study_type == 'NCIT:C15799': # cancer diagnostic study
+                investigation_type = 'OBI:0003697'
             elif study_type == 'NCIT:C15273': # longitudinal
                 investigation_type = 'OBI:0003694'
             elif study_type == 'NCIT:C15601': # phase II clinical trial
