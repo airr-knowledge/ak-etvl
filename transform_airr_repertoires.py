@@ -81,6 +81,8 @@ def transform_airr_repertoires(repertoire_filename, container, repertoire_prefix
             study_type = adc_ontology(rep['study']['study_type'])
             if study_type == 'NCIT:C15197': # case-control
                 investigation_type = 'OBI:0003692'
+            elif study_type == 'NCIT:C48202': # nested case-control
+                investigation_type = 'OBI:0003695'
             elif study_type == 'NCIT:C15273': # longitudinal
                 investigation_type = 'OBI:0003694'
             elif study_type == 'NCIT:C15601': # phase II clinical trial
