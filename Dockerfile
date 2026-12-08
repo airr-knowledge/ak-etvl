@@ -28,13 +28,13 @@ RUN pip install "poetry==$POETRY_VERSION"
 # set the working directory in the container
 WORKDIR /work
 
-RUN pip install schema-automator
-RUN pip install appengine-python-standard
-RUN pip install cruft
+#RUN pip install schema-automator
+#RUN pip install appengine-python-standard
+#RUN pip install cruft
 
 # AIRR requirements
 RUN pip install biopython
-RUN pip install airr
+RUN pip install "airr==1.6.1"
 
 RUN mkdir /ak-etvl
 COPY . /ak-etvl
