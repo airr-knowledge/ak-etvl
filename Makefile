@@ -353,7 +353,7 @@ $(IEDB_TRANSFORM_DATA)/iedb_tsv/: check-docker
 	mkdir -p $@
 	mkdir -p $(IEDB_TRANSFORM_DATA)/iedb_jsonl/
 
-iedb-transform: check-docker ak_schema.py iedb_transform.py $(IEDB_IMPORT_DATA)/tcell_full_v3.tsv $(IEDB_IMPORT_DATA)/tcr_full_v3.tsv $(IEDB_IMPORT_DATA)/bcell_full_v3.tsv $(IEDB_IMPORT_DATA)/bcr_full_v3.tsv | $(IEDB_TRANSFORM_DATA)/iedb_tsv/
+iedb-transform: check-docker ak_schema.py iedb_transform.py $(IEDB_IMPORT_DATA)/tcell_full.tsv $(IEDB_IMPORT_DATA)/tcr_full.tsv $(IEDB_IMPORT_DATA)/bcell_full.tsv $(IEDB_IMPORT_DATA)/bcr_full.tsv | $(IEDB_TRANSFORM_DATA)/iedb_tsv/
 	python3 $(wordlist 3,7,$^)
 
 
