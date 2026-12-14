@@ -5,7 +5,8 @@ FROM python:3.9.23
 RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --fix-missing \
     jq \
     nano \
-    less
+    less \
+    rsync
 
 # https://stackoverflow.com/questions/53835198/integrating-python-poetry-with-docker
 ENV YOUR_ENV=${YOUR_ENV} \
@@ -27,13 +28,13 @@ RUN pip install "poetry==$POETRY_VERSION"
 # set the working directory in the container
 WORKDIR /work
 
-RUN pip install schema-automator
-RUN pip install appengine-python-standard
-RUN pip install cruft
+#RUN pip install schema-automator
+#RUN pip install appengine-python-standard
+#RUN pip install cruft
 
 # AIRR requirements
 RUN pip install biopython
-RUN pip install airr
+RUN pip install "airr==1.6.1"
 
 RUN mkdir /ak-etvl
 COPY . /ak-etvl
