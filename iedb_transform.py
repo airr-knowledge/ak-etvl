@@ -374,17 +374,10 @@ def make_iedb_complexes(container, assay_row, assay_id, receptors):
                      mhc_id=mhc_id,
                      assay_ids=[ assay_id ])
 
-def make_iedb_assay_id(assay_row):
-    id = assay_row["Assay ID"]["IEDB IRI"].rsplit("/", 1)[1]
-
-    # Try to convert to int. If this does not work, something is wrong with the assay ID
-    int(id)
-
-    return f"iedb_assay:{id}"
 
 def make_tcr_assay(assay_row, specimen_akc_id):
     assay = TCellReceptorEpitopeBindingAssay(
-        akc_id=make_iedb_assay_id(assay_row),
+        akc_id=url_to_curie(assay_row["Assay ID"]["IEDB IRI"]),
         mhc_evidence=url_to_curie(assay_row[("MHC Restriction", "Evidence IRI")]),
         measurement_category=assay_row[("Assay", "Qualitative Measurement")],
         specimen=specimen_akc_id,
@@ -396,7 +389,7 @@ def make_tcr_assay(assay_row, specimen_akc_id):
 
 def make_bcr_assay(assay_row, specimen_akc_id):
     assay = AntibodyAntigenBindingAssay(
-        akc_id=make_iedb_assay_id(assay_row),
+        akc_id=url_to_curie(assay_row["Assay ID"]["IEDB IRI"]),
         # todo Qualitative Measure is the B cell assay 'outcome'
         # measurement_category=assay_row[('Assay', 'Qualitative Measure')],
         specimen=specimen_akc_id,
@@ -544,7 +537,7 @@ def get_immune_exposure(assay_row, participant_akc_id):
         participant=participant_akc_id,
         exposure_material=url_to_curie(assay_row[("Assay Antigen", "Source Organism IRI")]),
         disease=url_to_curie(assay_row[("1st in vivo Process", "Disease IRI")]),
-        disease_stage=url_to_curie(assay_row[("1st in vivo Process", "Disease Stage")]),
+        disease_stage=assay_row[("1st in vivo Process", "Disease Stage")]
     )
 
 def get_specimen_collection_life_event(participant_akc_id, study_event_akc_id):
