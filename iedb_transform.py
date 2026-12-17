@@ -513,7 +513,9 @@ def get_participant(assay_row, arm_akc_id):
     age_min, age_max, age_unit = get_age(assay_row[("Host", "Age")], assay_row[("Assay ID", "IEDB IRI")])
 
     try:
-        geolocation = url_to_curie(assay_row[("Host", "Geolocation IRI")])
+        # geolocation = url_to_curie(assay_row[("Host", "Geolocation IRI")])
+        geolocation = url_to_curie(assay_row[("Host", "Geolocation")])
+        
         if geolocation:
             GeolocationOntology(geolocation)
     except ValueError:
