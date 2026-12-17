@@ -54,10 +54,6 @@ def clean_receptor_df(receptor_df, receptor_type):
 
         receptor_df = receptor_df[receptor_df[("Assay", "IEDB IDs")].notna()]
 
-    # todo limit species to human and mouse
-    # todo limit to valid chain types
-    # todo limit assays to the ones left after TCR filtering
-
     return receptor_df
 
 
@@ -134,7 +130,7 @@ def make_iedb_chain(container, iedb_chain):
                 'junction_aa': iedb_chain["Junction Calculated"],
                 'cdr1_aa': iedb_chain["CDR1 Calculated"],
                 'cdr2_aa': iedb_chain["CDR2 Calculated"],
-                'cdr3_aa': iedb_chain["CDR3 Calculated"], # todo do we want to keep cdr3 and junction in akc?
+                'cdr3_aa': iedb_chain["CDR3 Calculated"],
                 'v_call': iedb_chain["Calculated V Gene"],
                 'j_call': iedb_chain["Calculated J Gene"]
                 }
@@ -175,7 +171,7 @@ def get_receptor_objects(container, receptor_df, type):
         if akc_chain_1 or akc_chain_2:
             species = get_receptor_species(receptor_row)
 
-            receptor = make_receptor(container, species, [akc_chain_1, akc_chain_2])
+            receptor = make_receptor(container, species, [akc_chain_1, akc_chain_2])[0] # Todo NOTE: make_receptor now returns a tuple. This is ignored, only the first receptor is taken.
             safe_add_receptor_to_assay_dict(assay_to_receptor, assay_ids, receptor)
 
     return assay_to_receptor, assay_to_chain_id
@@ -265,7 +261,7 @@ def process_epitope_antigens(container, tcr_assay_df, bcr_assay_df):
 
         antigen = Antigen(url_to_curie(antigen_iri),
                           source_molecule=cur_antigen_epitope_df["Source Molecule"].iloc[0],
-                          source_molecule_iri=url_to_curie(source_molecule_iri),
+                          source_molecule_iri=url_to_curie(source_molecule_iri, verbose=True),
                           parent_molecule=cur_antigen_epitope_df["Molecule Parent"].iloc[0],
                           parent_molecule_iri=url_to_curie(molecule_parent_iri),
                           source_organism=cur_antigen_epitope_df["Source Organism"].iloc[0],
@@ -378,11 +374,17 @@ def make_iedb_complexes(container, assay_row, assay_id, receptors):
                      mhc_id=mhc_id,
                      assay_ids=[ assay_id ])
 
+def make_iedb_assay_id(assay_row):
+    id = assay_row["Assay ID"]["IEDB IRI"].rsplit("/", 1)[1]
+
+    # Try to convert to int. If this does not work, something is wrong with the assay ID
+    int(id)
+
+    return f"iedb_assay:{id}"
 
 def make_tcr_assay(assay_row, specimen_akc_id):
     assay = TCellReceptorEpitopeBindingAssay(
-        akc_id=akc_id(),
-        # tcr_complexes=list(sorted(set([t.akc_id for t in receptor_epitope_complexes]))),
+        akc_id=make_iedb_assay_id(assay_row),
         mhc_evidence=url_to_curie(assay_row[("MHC Restriction", "Evidence IRI")]),
         measurement_category=assay_row[("Assay", "Qualitative Measurement")],
         specimen=specimen_akc_id,
@@ -394,8 +396,7 @@ def make_tcr_assay(assay_row, specimen_akc_id):
 
 def make_bcr_assay(assay_row, specimen_akc_id):
     assay = AntibodyAntigenBindingAssay(
-        akc_id=akc_id(),
-        # antibody_complexes=list(sorted(set([b.akc_id for b in receptor_epitope_complexes]))),
+        akc_id=make_iedb_assay_id(assay_row),
         # todo Qualitative Measure is the B cell assay 'outcome'
         # measurement_category=assay_row[('Assay', 'Qualitative Measure')],
         specimen=specimen_akc_id,
@@ -518,6 +519,14 @@ def get_age(value, assay_id=""):
 def get_participant(assay_row, arm_akc_id):
     age_min, age_max, age_unit = get_age(assay_row[("Host", "Age")], assay_row[("Assay ID", "IEDB IRI")])
 
+    try:
+        geolocation = url_to_curie(assay_row[("Host", "Geolocation IRI")])
+        if geolocation:
+            GeolocationOntology(geolocation)
+    except ValueError:
+        print(f"GEOLOCATION UNKNOWN: {assay_row[("Host", "Geolocation IRI")]}")
+        geolocation = None
+
     return Participant(
         akc_id(),
         species=url_to_curie(assay_row[("Host", "IRI")]), # todo for mouse: could be species or strain
@@ -525,8 +534,7 @@ def get_participant(assay_row, arm_akc_id):
         age_min=age_min,
         age_max=age_max,
         age_unit=age_unit,
-        # todo geolocation ontology incomplete? cannot add  GAZ:00002845 /  GAZ:00002646
-        # geolocation=url_to_curie(assay_row[("Host", "Geolocation IRI")]),
+        geolocation=geolocation,
         study_arm=arm_akc_id,
     )
 
