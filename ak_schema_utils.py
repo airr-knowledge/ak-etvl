@@ -9,6 +9,7 @@ import sys
 import gzip
 import hashlib
 import itertools
+import pandas as pd
 import uuid
 from dateutil import parser
 from Bio.Seq import Seq
@@ -113,7 +114,7 @@ def akc_hash_id(s):
 
 def url_to_curie(input, verbose=False):
     """Convert a URL to a CURIE."""
-    if input is None:
+    if pd.isnull(input):
         return input
     for prefix, url in curie_prefix_to_url.items():
         if (input.startswith(url) or
