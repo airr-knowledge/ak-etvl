@@ -519,7 +519,7 @@ def get_participant(assay_row, arm_akc_id):
         if geolocation:
             GeolocationOntology(geolocation)
     except ValueError:
-        print(f"GEOLOCATION UNKNOWN: {assay_row[("Host", "Geolocation IRI")]}")
+        print(f"GEOLOCATION UNKNOWN: {assay_row[('Host', 'Geolocation IRI')]}")
         geolocation = None
 
     return Participant(
