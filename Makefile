@@ -237,6 +237,13 @@ help:
 	@echo "make load-vdjserver-jobs-data           -- Load all VDJserver data into airrkb (version: $(POSTGRES_DB))"
 	@echo "------------------------------------------------------------"
 	@echo ""
+	@echo "    Post Database Load Tasks"
+	@echo "      (run outside docker)"
+	@echo "------------------------------------------------------------"
+	@echo "make composite-tables    -- Insert pre-joined data into composite tables"
+	@echo "make create-indexes      -- Create indexes needed by the query API"
+	@echo "make compute-statistics  -- Compute statistics provided by the query API"
+	@echo ""
 
 # build docker image
 docker:
@@ -313,6 +320,12 @@ list-vdjserver-job-ids:
 	@echo ""
 	@echo VDJserver Job LOAD TARGETS --
 	@echo $(VDJSERVER_JOBS_LOAD_TARGETS)
+
+load-clean: check-docker
+	rm -r $(AK_DATA_LOAD)
+
+transform-clean: check-docker
+	rm -r $(AK_TRANSFORM_DATA)
 
 #
 # Data extraction
@@ -717,8 +730,17 @@ load-vdjserver-jobs-data: $(VDJSERVER_JOBS_LOAD_TARGETS)
 
 load-vdjserver-jobs-query-data: $(VDJSERVER_JOBS_LOAD_QUERY_TARGETS)
 
-load-clean: check-docker
-	rm -r $(AK_DATA_LOAD)
 
-transform-clean: check-docker
-	rm -r $(AK_TRANSFORM_DATA)
+#
+# Database loads
+#
+composite-tables: outside-docker
+	@echo "Inserting data into post-load composite tables."
+	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post.sql
+
+create-indexes: outside-docker
+	@echo "Not Impletement yet."
+
+compute-statistics: outside-docker
+	@echo "Computing statistics."
+	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post_statistics.sql
