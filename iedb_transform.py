@@ -630,10 +630,17 @@ def write_output(container, output_dir):
     os.makedirs(jsonl_folder, exist_ok=True)
     os.makedirs(tsv_folder, exist_ok=True)
 
-    write_all_metadata(container, jsonl_folder, tsv_folder)
     write_all_chains(container, jsonl_folder, tsv_folder)
-    write_all_metadata_relationships(container, tsv_folder)
     write_all_chain_relationships(container, tsv_folder)
+    # The Assay object holds list of complexes, so we can write out the relationship mapping
+    # We do not want to save that large list in the JSON, so null out before writing
+    for assay_id in container.assays:
+        container.assays[assay_id].ab_tcell_complexes = None
+        container.assays[assay_id].gd_tcell_complexes = None
+        container.assays[assay_id].hk_bcell_complexes = None
+        container.assays[assay_id].hl_bcell_complexes = None
+    write_all_metadata(container, jsonl_folder, tsv_folder)
+    write_all_metadata_relationships(container, tsv_folder)
 
 
 
