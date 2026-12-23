@@ -739,7 +739,8 @@ composite-tables: outside-docker
 	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post.sql
 
 create-indexes: outside-docker
-	@echo "Not Impletement yet."
+	@echo "Creating indexes."
+	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post_indexes.sql
 
 compute-statistics: outside-docker
 	@echo "Computing statistics."
