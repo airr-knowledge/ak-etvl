@@ -54,10 +54,6 @@ def clean_receptor_df(receptor_df, receptor_type):
 
         receptor_df = receptor_df[receptor_df[("Assay", "IEDB IDs")].notna()]
 
-    # todo limit species to human and mouse
-    # todo limit to valid chain types
-    # todo limit assays to the ones left after TCR filtering
-
     return receptor_df
 
 
@@ -134,7 +130,7 @@ def make_iedb_chain(container, iedb_chain):
                 'junction_aa': iedb_chain["Junction Calculated"],
                 'cdr1_aa': iedb_chain["CDR1 Calculated"],
                 'cdr2_aa': iedb_chain["CDR2 Calculated"],
-                'cdr3_aa': iedb_chain["CDR3 Calculated"], # todo do we want to keep cdr3 and junction in akc?
+                'cdr3_aa': iedb_chain["CDR3 Calculated"],
                 'v_call': iedb_chain["Calculated V Gene"],
                 'j_call': iedb_chain["Calculated J Gene"]
                 }
@@ -175,7 +171,7 @@ def get_receptor_objects(container, receptor_df, type):
         if akc_chain_1 or akc_chain_2:
             species = get_receptor_species(receptor_row)
 
-            receptor = make_receptor(container, species, [akc_chain_1, akc_chain_2])
+            receptor = make_receptor(container, species, [akc_chain_1, akc_chain_2])[0] # Todo NOTE: make_receptor now returns a tuple. This is ignored, only the first receptor is taken.
             safe_add_receptor_to_assay_dict(assay_to_receptor, assay_ids, receptor)
 
     return assay_to_receptor, assay_to_chain_id
@@ -241,7 +237,9 @@ def make_epitope(container, epitope_row):
 def process_epitope_antigens(container, tcr_assay_df, bcr_assay_df):
     print(f'Processing antigens with epitopes')
 
-    keep_cols = ["IEDB IRI", "Object Type", "Name", "Modified residues", "Modifications", "Source Molecule IRI", "Species IRI"]
+    keep_cols = ["IEDB IRI", "Object Type", "Name", "Modified residues", "Modifications",
+                 "Source Molecule", "Source Molecule IRI", "Molecule Parent", "Molecule Parent IRI",
+                 "Species", "Species IRI", "Source Organism", "Source Organism IRI"]
 
     epitope_df = pd.concat([tcr_assay_df["Epitope"], bcr_assay_df["Epitope"]])[keep_cols].drop_duplicates()
 
@@ -249,25 +247,43 @@ def process_epitope_antigens(container, tcr_assay_df, bcr_assay_df):
         epitope = make_epitope(container, epitope_row)
         container.epitopes[epitope.akc_id] = epitope
 
-    antigen_df = epitope_df[epitope_df["Source Molecule IRI"].notna()]
+    # Split into two groups:
+    # Group 1: epitopes where some kind of antigen source molecule or molecule parent is available
+    antigen_df = epitope_df[(epitope_df["Source Molecule IRI"].notna()) | epitope_df["Molecule Parent IRI"].notna()]
 
-    for current_iris, cur_antigen_epitope_df in antigen_df.groupby(["Source Molecule IRI", "Species IRI"]):
-        source_molecule_iri, organism_iri = current_iris
+    for current_iris, cur_antigen_epitope_df in antigen_df.groupby(["Source Molecule IRI", "Molecule Parent IRI",
+                                                                     "Source Organism IRI", "Species IRI"], dropna=False):
+        source_molecule_iri, molecule_parent_iri, organism_iri, species_iri = current_iris
 
-        if pd.notna(source_molecule_iri):
-            epitope_ids =  [url_to_curie(epitope_iri) for epitope_iri in cur_antigen_epitope_df["IEDB IRI"]]
+        antigen_iri = source_molecule_iri if pd.notna(source_molecule_iri) else molecule_parent_iri
 
-            # TODO: Some species do not have CURIE, need to be fixed in IEDB source data
-            # leave them blank for now
-            source_species = url_to_curie(organism_iri)
-            if source_species.startswith("https:"):
-                source_species = None
+        epitope_ids = [url_to_curie(epitope_iri) for epitope_iri in cur_antigen_epitope_df["IEDB IRI"]]
 
-            antigen = Antigen(url_to_curie(source_molecule_iri),
-                              source_molecule=url_to_curie(source_molecule_iri),
-                              source_species=source_species,
-                              epitopes=epitope_ids)
-            container.antigens[antigen.akc_id] = antigen
+        antigen = Antigen(url_to_curie(antigen_iri),
+                          source_molecule=cur_antigen_epitope_df["Source Molecule"].iloc[0],
+                          source_molecule_iri=url_to_curie(source_molecule_iri, verbose=True),
+                          parent_molecule=cur_antigen_epitope_df["Molecule Parent"].iloc[0],
+                          parent_molecule_iri=url_to_curie(molecule_parent_iri),
+                          source_organism=cur_antigen_epitope_df["Source Organism"].iloc[0],
+                          source_organism_iri=url_to_curie(organism_iri),
+                          source_species=cur_antigen_epitope_df["Species"].iloc[0],
+                          source_species_iri=url_to_curie(species_iri),
+                          epitopes=epitope_ids)
+        container.antigens[antigen.akc_id] = antigen
+
+    # Group 2: epitopes without source molecule or molecule parent, these get an 'empty' antigen (optionally with species info)
+    # Note: these epitopes are NEVER shared across multiple antigens, as it cannot be determined they came from the same source
+    epitopes_without_antigens = epitope_df[(epitope_df["Source Molecule IRI"].isna()) & epitope_df["Molecule Parent IRI"].isna()]
+
+    for idx, row in epitopes_without_antigens.iterrows():
+        antigen = Antigen(akc_id(),
+                          source_organism=row["Source Organism"],
+                          source_organism_iri=url_to_curie(row["Source Organism IRI"]),
+                          source_species=row["Species"],
+                          source_species_iri=url_to_curie(row["Species IRI"]),
+                          epitopes=[url_to_curie(row["IEDB IRI"])])
+        container.antigens[antigen.akc_id] = antigen
+
 
 def process_mhc(container, tcr_assay_df):
     mhc_df = tcr_assay_df["MHC Restriction"].drop_duplicates()
@@ -361,8 +377,7 @@ def make_iedb_complexes(container, assay_row, assay_id, receptors):
 
 def make_tcr_assay(assay_row, specimen_akc_id):
     assay = TCellReceptorEpitopeBindingAssay(
-        akc_id=akc_id(),
-        # tcr_complexes=list(sorted(set([t.akc_id for t in receptor_epitope_complexes]))),
+        akc_id=url_to_curie(assay_row["Assay ID"]["IEDB IRI"]),
         mhc_evidence=url_to_curie(assay_row[("MHC Restriction", "Evidence IRI")]),
         measurement_category=assay_row[("Assay", "Qualitative Measurement")],
         specimen=specimen_akc_id,
@@ -374,8 +389,7 @@ def make_tcr_assay(assay_row, specimen_akc_id):
 
 def make_bcr_assay(assay_row, specimen_akc_id):
     assay = AntibodyAntigenBindingAssay(
-        akc_id=akc_id(),
-        # antibody_complexes=list(sorted(set([b.akc_id for b in receptor_epitope_complexes]))),
+        akc_id=url_to_curie(assay_row["Assay ID"]["IEDB IRI"]),
         # todo Qualitative Measure is the B cell assay 'outcome'
         # measurement_category=assay_row[('Assay', 'Qualitative Measure')],
         specimen=specimen_akc_id,
@@ -498,6 +512,16 @@ def get_age(value, assay_id=""):
 def get_participant(assay_row, arm_akc_id):
     age_min, age_max, age_unit = get_age(assay_row[("Host", "Age")], assay_row[("Assay ID", "IEDB IRI")])
 
+    try:
+        # geolocation = url_to_curie(assay_row[("Host", "Geolocation IRI")])
+        geolocation = url_to_curie(assay_row[("Host", "Geolocation")])
+        
+        if geolocation:
+            GeolocationOntology(geolocation)
+    except ValueError:
+        print(f"GEOLOCATION UNKNOWN: {assay_row[('Host', 'Geolocation IRI')]}")
+        geolocation = None
+
     return Participant(
         akc_id(),
         species=url_to_curie(assay_row[("Host", "IRI")]), # todo for mouse: could be species or strain
@@ -505,8 +529,7 @@ def get_participant(assay_row, arm_akc_id):
         age_min=age_min,
         age_max=age_max,
         age_unit=age_unit,
-        # todo geolocation ontology incomplete? cannot add  GAZ:00002845 /  GAZ:00002646
-        # geolocation=url_to_curie(assay_row[("Host", "Geolocation IRI")]),
+        geolocation=geolocation,
         study_arm=arm_akc_id,
     )
 
@@ -516,7 +539,7 @@ def get_immune_exposure(assay_row, participant_akc_id):
         participant=participant_akc_id,
         exposure_material=url_to_curie(assay_row[("Assay Antigen", "Source Organism IRI")]),
         disease=url_to_curie(assay_row[("1st in vivo Process", "Disease IRI")]),
-        disease_stage=url_to_curie(assay_row[("1st in vivo Process", "Disease Stage")]),
+        disease_stage=assay_row[("1st in vivo Process", "Disease Stage")]
     )
 
 def get_specimen_collection_life_event(participant_akc_id, study_event_akc_id):
@@ -569,6 +592,7 @@ def process_assay(container, assay_df, assay_to_receptor, assay_to_chain, type):
             participant = get_participant(assay_row, arm.akc_id)
 
             immune_exposure_event = get_immune_exposure(assay_row, participant.akc_id)
+            participant.life_events.append(immune_exposure_event.akc_id)
             specimen_collection_event = get_specimen_collection_life_event(participant.akc_id, study_event.akc_id)
             # todo set specimen_collection_event.specimen_akc_id is now None, because there is a circular reference between the two
 
@@ -606,10 +630,17 @@ def write_output(container, output_dir):
     os.makedirs(jsonl_folder, exist_ok=True)
     os.makedirs(tsv_folder, exist_ok=True)
 
-    write_all_metadata(container, jsonl_folder, tsv_folder)
     write_all_chains(container, jsonl_folder, tsv_folder)
-    write_all_metadata_relationships(container, tsv_folder)
     write_all_chain_relationships(container, tsv_folder)
+    # The Assay object holds list of complexes, so we can write out the relationship mapping
+    # We do not want to save that large list in the JSON, so null out before writing
+    for assay_id in container.assays:
+        container.assays[assay_id].ab_tcell_complexes = None
+        container.assays[assay_id].gd_tcell_complexes = None
+        container.assays[assay_id].hk_bcell_complexes = None
+        container.assays[assay_id].hl_bcell_complexes = None
+    write_all_metadata(container, jsonl_folder, tsv_folder)
+    write_all_metadata_relationships(container, tsv_folder)
 
 
 
