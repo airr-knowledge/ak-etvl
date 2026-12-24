@@ -43,6 +43,13 @@ with open('ak-ontology/src/ontology/exports/ONTIE_Diseases.csv', mode='r', newli
         doid[row['term_id']] = row['term_label']
 print(f"Loaded ONTIE diseases ontology")
 
+cells = {}
+with open('ak-ontology/src/ontology/exports/Cells.csv', mode='r', newline='') as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        cells[row['term_id']] = row['term_label']
+print(f"Loaded Cell ontology")
+
 pato = {}
 with open('ak-ontology/src/ontology/exports/PhenotypeAndTraits.csv', mode='r', newline='') as file:
     reader = csv.DictReader(file)
@@ -104,6 +111,9 @@ def create_object(output_path, path, load_type):
                 experiment.life_events[life_event_id] = container["life_events"][life_event_id]
             study_arm = container["study_arms"][participant["study_arm"]]
             investigation = container["investigations"][study_arm["investigation"]]
+            experiment.specimen_processing = []
+            for sp_id in assay.specimen_processing:
+                experiment.specimen_processing.append(json.loads(json_dumper.dumps(container["specimen_processings"][sp_id])))
 
             if investigation.inclusion_exclusion_criteria is not None:
                 investigation.inclusion_exclusion_criteria = investigation.inclusion_exclusion_criteria.replace('\n','')
@@ -125,15 +135,22 @@ def create_object(output_path, path, load_type):
             experiment.specimen = specimen
             experiment.participant = participant
             experiment.investigation = investigation
+            #print(experiment)
 
-            # remove relations
+            # convert to standard JSON so we can modify
             d = dataclasses.asdict(experiment)
             #print(d)
+
+            # remove relations
             del d['investigation']['participants']
             del d['investigation']['assays']
             del d['investigation']['simulations']
             del d['investigation']['conclusions']
-            del d['specimen_processing']
+            del d['ab_tcell_complexes']
+            del d['gd_tcell_complexes']
+            del d['hk_bcell_complexes']
+            del d['hl_bcell_complexes']
+
 
             # hack in ontology labels
             if d.get('assay_type') is not None:
@@ -167,7 +184,11 @@ def create_object(output_path, path, load_type):
                     else:
                         print(f"unhandled exposure_material: {life_event['exposure_material']}")
                         life_event['exposure_material'] = { 'term_id': life_event['exposure_material'], 'term_label': "" }
-                        
+            for sp in d['specimen_processing']:
+                if sp.get('cell_subset') is not None:
+                    sp['cell_subset'] = { 'term_id': sp['cell_subset'], 'term_label': cells[sp['cell_subset']] }
+                if sp.get('cell_species') is not None:
+                    sp['cell_species'] = { 'term_id': sp['cell_species'], 'term_label': taxon[sp['cell_species']] }
 
             f.write(json.dumps(d) + "\n")
 
