@@ -71,29 +71,19 @@ with open('ak-ontology/src/ontology/exports/BiomedicalInvestigations.csv', mode=
         obi[row['term_id']] = row['term_label']
 print(f"Loaded OBI ontology")
 
+gaz = {}
+with open('ak-ontology/src/ontology/exports/Geolocations.csv', mode='r', newline='') as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        gaz[row['term_id']] = row['term_label']
+print(f"Loaded GAZ ontology")
+
 def create_object(output_path, path, load_type):
     """Construct query objects for AK API and save to JSONL."""
     container = AIRRKnowledgeCommons()
 
     load_ak_container(container, path, load_type)
     print(f"LOADED AK CONTAINER WITH {load_type.upper()} DATA")
-
-    # TODO: missed in V3 but should be fixed in V4
-    if load_type == 'iedb':
-        pe = {}
-        # loop through life events and collect for each participant
-        for life_event_id in container["life_events"]:
-            life_event = container["life_events"][life_event_id]
-            participant_akc_id = life_event.participant
-            if pe.get(participant_akc_id) is None:
-                pe[participant_akc_id] = {}
-            if pe[participant_akc_id].get(life_event_id) is None:
-                pe[participant_akc_id][life_event_id] = container["life_events"][life_event_id]
-        for participant_akc_id in pe:
-            participant = container["participants"][participant_akc_id]
-            participant.life_events = []
-            for life_event_id in pe[participant_akc_id]:
-                participant.life_events.append(life_event_id)
 
     with open(output_path, "w") as f:
         for assay_id, assay in container["assays"].items():
@@ -169,6 +159,8 @@ def create_object(output_path, path, load_type):
                 d['participant']['sex'] = { 'term_id': d['participant']['sex'], 'term_label': pato[d['participant']['sex']] }
             if d['participant']['age_unit'] is not None:
                 d['participant']['age_unit'] = { 'term_id': d['participant']['age_unit'], 'term_label': unit[d['participant']['age_unit']] }
+            if d['participant']['geolocation'] is not None:
+                d['participant']['geolocation'] = { 'term_id': d['participant']['geolocation'], 'term_label': gaz[d['participant']['geolocation']] }
             if d['investigation']['investigation_type'] is not None:
                 d['investigation']['investigation_type'] = { 'term_id': d['investigation']['investigation_type'], 'term_label': obi[d['investigation']['investigation_type']] }
 

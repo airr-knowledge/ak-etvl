@@ -680,6 +680,7 @@ load-ontology: outside-docker
 	@bash ontology_load.sh UberAnatomy
 	@bash ontology_load.sh UberAnatomy OBI_tissues
 	@bash ontology_load.sh Units
+	@bash ontology_load.sh Geolocations
 
 load-iedb-data: outside-docker
 	@bash common_load.sh iedb/iedb_tsv
