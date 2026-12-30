@@ -260,14 +260,14 @@ def process_epitope_antigens(container, tcr_assay_df, bcr_assay_df):
         epitope_ids = [url_to_curie(epitope_iri) for epitope_iri in cur_antigen_epitope_df["IEDB IRI"]]
 
         antigen = Antigen(url_to_curie(antigen_iri),
-                          source_molecule=cur_antigen_epitope_df["Source Molecule"].iloc[0],
-                          source_molecule_iri=url_to_curie(source_molecule_iri, verbose=True),
-                          parent_molecule=cur_antigen_epitope_df["Molecule Parent"].iloc[0],
-                          parent_molecule_iri=url_to_curie(molecule_parent_iri),
-                          source_organism=cur_antigen_epitope_df["Source Organism"].iloc[0],
-                          source_organism_iri=url_to_curie(organism_iri),
-                          source_species=cur_antigen_epitope_df["Species"].iloc[0],
-                          source_species_iri=url_to_curie(species_iri),
+                          source_molecule_label=cur_antigen_epitope_df["Source Molecule"].iloc[0],
+                          source_molecule=url_to_curie(source_molecule_iri, verbose=True),
+                          parent_molecule_label=cur_antigen_epitope_df["Molecule Parent"].iloc[0],
+                          parent_molecule=url_to_curie(molecule_parent_iri) if pd.notna(molecule_parent_iri) else None,
+                          source_organism_label=cur_antigen_epitope_df["Source Organism"].iloc[0],
+                          source_organism=url_to_curie(organism_iri),
+                          source_species_label=cur_antigen_epitope_df["Species"].iloc[0],
+                          source_species=url_to_curie(species_iri),
                           epitopes=epitope_ids)
         container.antigens[antigen.akc_id] = antigen
 
@@ -277,10 +277,10 @@ def process_epitope_antigens(container, tcr_assay_df, bcr_assay_df):
 
     for idx, row in epitopes_without_antigens.iterrows():
         antigen = Antigen(akc_id(),
-                          source_organism=row["Source Organism"],
-                          source_organism_iri=url_to_curie(row["Source Organism IRI"]),
-                          source_species=row["Species"],
-                          source_species_iri=url_to_curie(row["Species IRI"]),
+                          source_organism_label=row["Source Organism"],
+                          source_organism=url_to_curie(row["Source Organism IRI"]),
+                          source_species_label=row["Species"],
+                          source_species=url_to_curie(row["Species IRI"]),
                           epitopes=[url_to_curie(row["IEDB IRI"])])
         container.antigens[antigen.akc_id] = antigen
 
