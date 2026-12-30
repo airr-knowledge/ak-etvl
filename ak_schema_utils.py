@@ -112,7 +112,7 @@ def akc_hash_id(s):
     """Returns an AKC ID based upon data hash, allows for reproducible AKC IDs."""
     return 'AKC:' + akc_hash(s)
 
-def url_to_curie(input, verbose=False):
+def url_to_curie(input, verbose=True):
     """Convert a URL to a CURIE."""
     if pd.isnull(input):
         return input
@@ -124,7 +124,7 @@ def url_to_curie(input, verbose=False):
 
     if verbose:
         print(f"Cannot convert {input} to curie: URL prefix unknown")
-    return input
+    return None
 
 def adc_ontology(field):
     if field is None:
