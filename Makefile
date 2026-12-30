@@ -242,6 +242,7 @@ help:
 	@echo "------------------------------------------------------------"
 	@echo "make composite-tables    -- Insert pre-joined data into composite tables"
 	@echo "make create-indexes      -- Create indexes needed by the query API"
+	@echo "make create-statistics   -- Create placeholder entries for summary statistics"
 	@echo "make compute-statistics  -- Compute statistics provided by the query API"
 	@echo ""
 
@@ -743,6 +744,10 @@ create-indexes: outside-docker
 	@echo "Creating indexes."
 	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post_indexes.sql
 
+create-statistics: outside-docker
+	@echo "Create placeholder entries for summary statistics."
+	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_create_statistics.sql
+
 compute-statistics: outside-docker
-	@echo "Computing statistics."
+	@echo "Computing summary statistics."
 	docker run -v $(PWD):/work --network ak-db-network -it postgres:16 psql $(PG_AK_CONN) -f /work/ak-schema/project/sqlddl/ak_schema_post_statistics.sql
