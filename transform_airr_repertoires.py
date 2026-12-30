@@ -252,9 +252,9 @@ def transform_airr_repertoires(repertoire_filename, container, repertoire_prefix
                     life_event_type='OBI:0000659', # specimen collection process
                     geolocation=None,
                     t0_event=None,
-                    start=None,
+                    start=s.get('collection_time_point_relative'),
                     duration=None,
-                    time_unit=None
+                    time_unit=adc_ontology(s.get('collection_time_point_relative_unit'))
                 )
                 container.life_events[specimen_collection.akc_id] = specimen_collection
                 container.specimen_collections[specimen_collection.akc_id] = specimen_collection
