@@ -43,6 +43,13 @@ with open('ak-ontology/src/ontology/exports/ONTIE_Diseases.csv', mode='r', newli
         doid[row['term_id']] = row['term_label']
 print(f"Loaded ONTIE diseases ontology")
 
+cells = {}
+with open('ak-ontology/src/ontology/exports/Cells.csv', mode='r', newline='') as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        cells[row['term_id']] = row['term_label']
+print(f"Loaded Cell ontology")
+
 pato = {}
 with open('ak-ontology/src/ontology/exports/PhenotypeAndTraits.csv', mode='r', newline='') as file:
     reader = csv.DictReader(file)
@@ -64,29 +71,19 @@ with open('ak-ontology/src/ontology/exports/BiomedicalInvestigations.csv', mode=
         obi[row['term_id']] = row['term_label']
 print(f"Loaded OBI ontology")
 
+gaz = {}
+with open('ak-ontology/src/ontology/exports/Geolocations.csv', mode='r', newline='') as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        gaz[row['term_id']] = row['term_label']
+print(f"Loaded GAZ ontology")
+
 def create_object(output_path, path, load_type):
     """Construct query objects for AK API and save to JSONL."""
     container = AIRRKnowledgeCommons()
 
     load_ak_container(container, path, load_type)
     print(f"LOADED AK CONTAINER WITH {load_type.upper()} DATA")
-
-    # TODO: missed in V3 but should be fixed in V4
-    if load_type == 'iedb':
-        pe = {}
-        # loop through life events and collect for each participant
-        for life_event_id in container["life_events"]:
-            life_event = container["life_events"][life_event_id]
-            participant_akc_id = life_event.participant
-            if pe.get(participant_akc_id) is None:
-                pe[participant_akc_id] = {}
-            if pe[participant_akc_id].get(life_event_id) is None:
-                pe[participant_akc_id][life_event_id] = container["life_events"][life_event_id]
-        for participant_akc_id in pe:
-            participant = container["participants"][participant_akc_id]
-            participant.life_events = []
-            for life_event_id in pe[participant_akc_id]:
-                participant.life_events.append(life_event_id)
 
     with open(output_path, "w") as f:
         for assay_id, assay in container["assays"].items():
@@ -104,6 +101,9 @@ def create_object(output_path, path, load_type):
                 experiment.life_events[life_event_id] = container["life_events"][life_event_id]
             study_arm = container["study_arms"][participant["study_arm"]]
             investigation = container["investigations"][study_arm["investigation"]]
+            experiment.specimen_processing = []
+            for sp_id in assay.specimen_processing:
+                experiment.specimen_processing.append(json.loads(json_dumper.dumps(container["specimen_processings"][sp_id])))
 
             if investigation.inclusion_exclusion_criteria is not None:
                 investigation.inclusion_exclusion_criteria = investigation.inclusion_exclusion_criteria.replace('\n','')
@@ -113,9 +113,9 @@ def create_object(output_path, path, load_type):
                 investigation.description = investigation.description.replace('\n','')
 
             # look for genotype inference
-            if hasattr(assay, 'sequencing_files') and assay.sequencing_files:
+            if hasattr(assay, 'sequence_files') and assay.sequence_files:
                 for iomap in container['input_output_map']:
-                    if iomap.has_specified_input == assay.sequencing_files:
+                    if iomap.has_specified_input == assay.sequence_files:
                         dataset = container['datasets'].get(iomap.has_specified_output)
                         if dataset and DataItemTypeEnum('genotype') in dataset.data_item_types:
                             print("found genotype")
@@ -125,15 +125,22 @@ def create_object(output_path, path, load_type):
             experiment.specimen = specimen
             experiment.participant = participant
             experiment.investigation = investigation
+            #print(experiment)
 
-            # remove relations
+            # convert to standard JSON so we can modify
             d = dataclasses.asdict(experiment)
             #print(d)
+
+            # remove relations
             del d['investigation']['participants']
             del d['investigation']['assays']
             del d['investigation']['simulations']
             del d['investigation']['conclusions']
-            del d['specimen_processing']
+            del d['ab_tcell_complexes']
+            del d['gd_tcell_complexes']
+            del d['hk_bcell_complexes']
+            del d['hl_bcell_complexes']
+
 
             # hack in ontology labels
             if d.get('assay_type') is not None:
@@ -152,6 +159,8 @@ def create_object(output_path, path, load_type):
                 d['participant']['sex'] = { 'term_id': d['participant']['sex'], 'term_label': pato[d['participant']['sex']] }
             if d['participant']['age_unit'] is not None:
                 d['participant']['age_unit'] = { 'term_id': d['participant']['age_unit'], 'term_label': unit[d['participant']['age_unit']] }
+            if d['participant']['geolocation'] is not None:
+                d['participant']['geolocation'] = { 'term_id': d['participant']['geolocation'], 'term_label': gaz[d['participant']['geolocation']] }
             if d['investigation']['investigation_type'] is not None:
                 d['investigation']['investigation_type'] = { 'term_id': d['investigation']['investigation_type'], 'term_label': obi[d['investigation']['investigation_type']] }
 
@@ -167,7 +176,11 @@ def create_object(output_path, path, load_type):
                     else:
                         print(f"unhandled exposure_material: {life_event['exposure_material']}")
                         life_event['exposure_material'] = { 'term_id': life_event['exposure_material'], 'term_label': "" }
-                        
+            for sp in d['specimen_processing']:
+                if sp.get('cell_subset') is not None:
+                    sp['cell_subset'] = { 'term_id': sp['cell_subset'], 'term_label': cells[sp['cell_subset']] }
+                if sp.get('cell_species') is not None:
+                    sp['cell_species'] = { 'term_id': sp['cell_species'], 'term_label': taxon[sp['cell_species']] }
 
             f.write(json.dumps(d) + "\n")
 
@@ -187,16 +200,40 @@ CONFIGS = {
         "transform_dir": VDJBASE_TRANSFORM_DATA,
         "subdir": "vdjbase_jsonl",
     },
+    "vdjserver-jobs": {
+        "transform_dir": VDJSERVER_JOBS_TRANSFORM_DATA,
+        "subdir": "vdjserver-jobs_jsonl",
+    },
 }
 
 # Query ADC/VDJBASE
 @cli.command(name="query")
-@click.argument("source", type=click.Choice(["adc", "vdjbase"]))
-@click.option("--cache-id", required=True)
-def query(source, cache_id):
+@click.argument("source", type=click.Choice(["adc", "vdjbase", "vdjserver-jobs"]))
+@click.option("--cache-id", default=None)
+@click.option("--job-id", default=None)
+# def query(source, cache_id, job_id):
+#     config = CONFIGS[source]
+    
+#     path = f"{config['transform_dir']}/{config['subdir']}/{cache_id}"
+#     create_object(f"{path}/QueryAssay.jsonl", path, source)
+#     print(f"Wrote query object data to {path}/QueryAssay.jsonl")
+
+def query(source, cache_id, job_id):
+
+    if source in ("adc", "vdjbase"):
+        if not cache_id:
+            raise click.UsageError( f"--cache-id is required for source '{source}'")
+        identifier = cache_id
+    elif source == "vdjserver-jobs":
+        if not job_id:
+            raise click.UsageError("--job-id is required for source 'vdjserver-jobs'")
+        identifier = job_id
+    else:
+        print("Please choose from [adc, vdjbase, vdjserver-jobs]")
+        
     config = CONFIGS[source]
     
-    path = f"{config['transform_dir']}/{config['subdir']}/{cache_id}"
+    path = f"{config['transform_dir']}/{config['subdir']}/{identifier}"
     create_object(f"{path}/QueryAssay.jsonl", path, source)
     print(f"Wrote query object data to {path}/QueryAssay.jsonl")
 

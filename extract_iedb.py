@@ -15,10 +15,10 @@ IEDB_IMPORT_DETAILS_PATH = IEDB_IMPORT_DATA / "import_details.csv"
 IEDB_LATEST_DATA_PATH = IEDB_IMPORT_DATA
 IEDB_PREV_DATA_PATH = IEDB_IMPORT_DATA / "previous_data"
 
-IEDB_TCR_TSV = IEDB_LATEST_DATA_PATH / "tcr_full_v3.tsv"
-IEDB_BCR_TSV = IEDB_LATEST_DATA_PATH / "bcr_full_v3.tsv"
-IEDB_TCELL_TSV = IEDB_LATEST_DATA_PATH / "tcell_full_v3.tsv"
-IEDB_BCELL_TSV = IEDB_LATEST_DATA_PATH / "bcell_full_v3.tsv"
+IEDB_TCR_TSV = IEDB_LATEST_DATA_PATH / "tcr_full.tsv"
+IEDB_BCR_TSV = IEDB_LATEST_DATA_PATH / "bcr_full.tsv"
+IEDB_TCELL_TSV = IEDB_LATEST_DATA_PATH / "tcell_full.tsv"
+IEDB_BCELL_TSV = IEDB_LATEST_DATA_PATH / "bcell_full.tsv"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0",
@@ -112,7 +112,7 @@ def move_old_data(receptor_file_path, cell_file_path, date_prev):
 def download_and_extract_receptors(receptor_file_path, receptor_type):
     print(f"Downloading {receptor_type} data...")
 
-    url = f"https://www.iedb.org/downloader.php?file_name=doc/{receptor_type.lower()}_full_v3_tsv.zip"
+    url = f"https://www.iedb.org/downloader.php?file_name=doc/{receptor_type.lower()}_full_tsv.zip"
 
     response = requests.get(url, headers=HEADERS, stream=True, timeout=60)
     response.raise_for_status()
@@ -200,7 +200,7 @@ def download_and_extract_cells(cell_file_path, receptor_file_path, receptor_type
 
     print(f"Downloading {bt}-cell assay data...")
 
-    url = f"https://www.iedb.org/downloader.php?file_name=doc/{bt}cell_full_v3_tsv.zip"
+    url = f"https://www.iedb.org/downloader.php?file_name=doc/{bt}cell_full_tsv.zip"
 
     response = requests.get(url, headers=HEADERS, stream=True, timeout=60)
     response.raise_for_status()
