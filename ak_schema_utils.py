@@ -117,10 +117,12 @@ def url_to_curie(input, verbose=True):
     if pd.isnull(input):
         return input
     for prefix, url in curie_prefix_to_url.items():
-        if (input.startswith(url) or
-                input.startswith(url.replace("https", "http", 1)) or
-                input.startswith(url.replace("http", "https", 1))):
+        if input.startswith(url):
             return input.replace(url, prefix + ':')
+        if input.startswith(url.replace("https", "http", 1)):
+            return input.replace(url.replace("https", "http", 1), prefix + ':')
+        if input.startswith(url.replace("http", "https", 1)):
+            return input.replace(url.replace("http", "https", 1), prefix + ':')
 
     if verbose:
         print(f"Cannot convert {input} to curie: URL prefix unknown")
